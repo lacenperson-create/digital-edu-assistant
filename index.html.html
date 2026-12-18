@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المساعد الرقمي للإدارة التربوية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              blue: '#0b4f8c',
+              blueDark: '#083a69',
+              orange: '#e6951a',
+              orangeHover: '#cf8312',
+              bg: '#f4f7fb',
+              card: '#ffffff',
+            }
+          },
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+            amiri: ['Amiri', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Cairo', sans-serif; background-color: #f4f7fb; color: #1e293b; overflow-x: hidden; }
+    .header-pattern {
+      background-color: #ffffff;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%230b4f8c' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z'/%3E%3Cpath d='M32 8L56 32L32 56L8 32Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Cpath d='M0 0L16 16M64 0L48 16M0 64L16 48M64 64L48 48'/%3E%3C/g%3E%3C/svg%3E");
+    }
+    .module-card { position: relative; overflow: hidden; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .module-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--card-accent, #0b4f8c); }
+    .module-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -8px rgba(11, 79, 140, 0.16); }
+    .view-fade { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .logo-dashes {
+      background-image: repeating-linear-gradient(to left, #0b4f8c 0px, #0b4f8c 10px, transparent 10px, transparent 15px, #e6951a 15px, #e6951a 25px, transparent 25px, transparent 30px);
+      height: 4px; border-radius: 999px;
+    }
+    @media print { header, aside, .no-print { display: none !important; } main { margin: 0 !important; padding: 0 !important; width: 100% !important; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="header-pattern sticky top-0 z-40 border-b-2 border-[#e6951a]/60 shadow-sm">
+    <div class="w-full px-3 sm:px-5 py-2.5 flex flex-col lg:flex-row items-center justify-between gap-3">
+      <div class="w-full lg:w-auto flex flex-col gap-2 order-1">
+        <div class="flex flex-wrap items-center justify-between lg:justify-start gap-2">
+          <button id="mobileMenuBtn" onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg bg-[#0b4f8c] text-white hover:bg-[#083a69] transition" title="القائمة">
+            <i class="fa-solid fa-bars text-base"></i>
+          </button>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-[#0b4f8c] text-base sm:text-lg" id="instNameDisplay">مؤسسة غير محددة</span>
+            <button onclick="navigateTo('inst-settings')" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition flex items-center gap-1 cursor-pointer">
+              <i class="fa-solid fa-arrows-rotate text-[10px]"></i>
+              <span>تغيير</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/90 border border-slate-200 text-slate-700 shadow-sm">
+              <span class="text-[#0b4f8c] font-bold" id="headerStudentsCount">0</span> تلميذ(ة)
+            </span>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/90 border border-slate-200 text-slate-700 shadow-sm">
+              <span class="text-[#0b4f8c] font-bold" id="headerClassesCount">0</span> قسم
+            </span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openIncidentModal()" class="px-3.5 py-1.5 rounded-full bg-[#e6951a] hover:bg-[#cf8312] text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-plus"></i>
+            <span>تسجيل مخالفة</span>
+            <span class="hidden sm:inline-block bg-white/25 text-[10px] px-1.5 py-0.5 rounded-md font-mono">Ctrl+N</span>
+          </button>
+          <div class="flex items-center gap-1.5 bg-[#fef7e9] border border-[#e6951a]/40 rounded-full px-3 py-1 text-xs">
+            <i class="fa-regular fa-calendar text-[#e6951a]"></i>
+            <span class="text-slate-500 hidden sm:inline">الموسم الدراسي:</span>
+            <select id="academicYearSelect" onchange="state.instSettings.year = this.value; saveState();" class="bg-transparent font-bold text-[#0b4f8c] outline-none cursor-pointer">
+              <option value="2026/2027" selected>2026/2027</option>
+              <option value="2025/2026">2025/2026</option>
+              <option value="2024/2025">2024/2025</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5 bg-[#fef7e9] border border-[#e6951a]/40 rounded-full px-3 py-1 text-xs">
+            <i class="fa-regular fa-clock text-[#e6951a]"></i>
+            <span class="text-slate-500 hidden sm:inline">آخر وضعية محينة:</span>
+            <span class="font-bold text-[#0b4f8c]">20/11/2026</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center justify-center text-center order-2 px-2">
+        <h1 class="font-amiri text-2xl sm:text-3xl font-bold leading-tight tracking-tight">
+          <span class="text-[#e6951a]">المساعد الرقمي</span>
+          <span class="text-[#0b4f8c]">للإدارة التربوية</span>
+        </h1>
+        <div class="logo-dashes w-48 sm:w-64 my-1.5 opacity-80"></div>
+        <div class="inline-flex items-center gap-2 bg-[#0b4f8c] text-white text-xs sm:text-sm font-semibold px-4 py-1 rounded-full shadow-sm">
+          <span class="text-sky-200 font-normal" id="headerRoleDisplay">الحارس العام</span>
+          <span id="headerUserDisplay">غير محدد</span>
+        </div>
+      </div>
+
+      <div class="order-3 w-full sm:w-auto flex items-center justify-center">
+        <div class="bg-[#fef7e9] border border-[#e6951a]/50 rounded-2xl px-4 py-2 shadow-sm flex items-center gap-3 min-w-[230px]">
+          <div class="flex flex-col items-center flex-1">
+            <div class="bg-[#0b4f8c] text-white text-[11px] font-bold px-3 py-0.5 rounded-full mb-1" id="liveDateBadge">--/--/----</div>
+            <div class="font-mono font-extrabold text-2xl leading-none tracking-wider" dir="ltr">
+              <span class="text-[#e6951a]" id="clockHM">00:00</span><span class="text-[#0b4f8c] text-lg" id="clockS">:00</span>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-600 mt-1" id="sessionStatus">انتهت حصص اليوم</div>
+          </div>
+          <button onclick="openToast('تم ضبط التوقيت المحلي وفق ساعة الجهاز الحالية.')" class="flex flex-col items-center justify-center bg-white border border-slate-200 hover:border-[#0b4f8c] text-[#0b4f8c] rounded-xl px-2.5 py-2 text-[11px] font-bold transition shadow-sm cursor-pointer">
+            <i class="fa-regular fa-clock text-sm mb-0.5"></i>
+            <span>ضبط</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex flex-1 relative">
+    <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
+    <aside id="sidebar" class="fixed lg:sticky top-0 lg:top-[104px] right-0 h-screen lg:h-[calc(100vh-104px)] w-72 bg-white border-l border-slate-200 shadow-lg lg:shadow-none z-40 lg:z-20 transform translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col">
+      <div class="p-3 border-b border-slate-100 flex items-center justify-between lg:hidden">
+        <span class="font-bold text-[#0b4f8c]">القائمة الرئيسية</span>
+        <button onclick="toggleSidebar()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto p-2.5 space-y-1"></nav>
+    </aside>
+
+    <main class="flex-1 min-w-0 p-4 sm:p-6">
+      <div id="subpageHeader" class="hidden mb-5 bg-[#fef7e9] border border-[#e6951a]/30 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 no-print">
+        <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 bg-[#e6951a] hover:bg-[#cf8312] text-white font-bold text-sm px-4 py-2 rounded-xl shadow-sm transition cursor-pointer">
+          <i class="fa-solid fa-arrow-right"></i>
+          <span>رجوع إلى الرئيسية</span>
+        </button>
+        <h2 id="subpageTitle" class="text-xl sm:text-2xl font-extrabold text-[#0b4f8c]"></h2>
+      </div>
+      <div id="viewContainer" class="view-fade"></div>
+    </main>
+  </div>
+
+  <div id="incidentModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden view-fade">
+      <div class="bg-[#0b4f8c] text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#e6951a] flex items-center justify-center"><i class="fa-solid fa-triangle-exclamation text-white"></i></div>
+          <div>
+            <h3 class="font-bold text-lg">تسجيل مخالفة / تقرير سلوك</h3>
+            <p class="text-xs text-sky-200">يُخصم مقدار المخالفة تلقائياً من نقطة المواظبة والسلوك (20/20)</p>
+          </div>
+        </div>
+        <button onclick="closeIncidentModal()" class="text-white/80 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <form id="incidentForm" onsubmit="submitIncident(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">التلميذ(ة)</label>
+          <select id="incStudent" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-[#0b4f8c] outline-none"></select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">نوع المخالفة</label>
+            <select id="incType" onchange="updateDefaultDeduction()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-[#0b4f8c] outline-none">
+              <option value="تشويش داخل القسم" data-ded="1">تشويش داخل القسم (-1 ن)</option>
+              <option value="عدم إحضار اللوازم" data-ded="0.5">عدم إحضار اللوازم (-0.5 ن)</option>
+              <option value="غياب غير مبرر عن حصة" data-ded="0.5">غياب غير مبرر عن حصة (-0.5 ن)</option>
+              <option value="استعمال الهاتف داخل القسم" data-ded="1.5">استعمال الهاتف داخل القسم (-1.5 ن)</option>
+              <option value="سلوك غير لائق / عدم احترام" data-ded="2">سلوك غير لائق / عدم احترام (-2 ن)</option>
+              <option value="إتلاف تجهيزات المؤسسة" data-ded="3">إتلاف تجهيزات المؤسسة (-3 ن)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">مقدار الخصم (نقط)</label>
+            <input type="number" step="0.5" min="0" max="10" id="incDeduction" value="1" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-[#0b4f8c] outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">التاريخ</label>
+          <input type="date" id="incDate" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-[#0b4f8c] outline-none" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">ملاحظات / مرجع التقرير</label>
+          <textarea id="incNote" rows="2" placeholder="مثال: تقرير من أستاذ الرياضيات..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-[#0b4f8c] outline-none resize-none"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeIncidentModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-600 font-bold text-sm hover:bg-slate-50 transition">إلغاء</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#e6951a] hover:bg-[#cf8312] text-white font-bold text-sm shadow-sm transition flex items-center gap-2"><i class="fa-solid fa-check"></i><span>حفظ المخالفة</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden bg-[#0b4f8c] text-white px-5 py-3 rounded-2xl shadow-xl border border-sky-400/30 flex items-center gap-3 max-w-sm view-fade">
+    <i class="fa-solid fa-circle-info text-[#e6951a] text-lg"></i>
+    <span id="toastMsg" class="text-sm font-semibold"></span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'digital_edu_assistant_empty_v1';
+
+    function createEmptyState() {
+      return {
+        currentView: 'home',
+        veilleTab: 'members',
+        veilleMembers: [],
+        userSettings: { fullName: '', role: 'الحارس العام', principal: '', censor: '' },
+        instSettings: {
+          name: '', year: '2026/2027', commune: '', academy: '', directorate: '', ministry: '',
+          type: 'تضم السلكين', autoLockMinimize: 'بعد دقيقة', autoLockIdle: 'بعد 10 دقائق',
+        },
+        classesCount: 0,
+        students: [],
+        incidents: [],
+        exams: [],
+        examStaff: [],
+        referrals: [],
+        destinies: [],
+        absenceLogs: [],
+        lastBackupDays: 0,
+        dueNotices: 0,
+        issuedNotices: 0,
+        eligibleNotices: 0,
+        absentToday: 0,
+        absencesWeek: [0, 0, 0, 0, 0],
+        mobility: { incoming: 0, outgoing: 0, transferred: 0 },
+        progress: { termPercent: 0, termDaysLabel: '0/0 يوماً', yearPercent: 0, noticesPercent: 0 },
+        levelsSummary: [],
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...createEmptyState(), ...JSON.parse(raw) } : createEmptyState();
+      } catch {
+        return createEmptyState();
+      }
+    }
+
+    const state = loadState();
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function syncHeaderSummary() {
+      document.getElementById('instNameDisplay').textContent = state.instSettings.name || 'مؤسسة غير محددة';
+      document.getElementById('headerStudentsCount').textContent = String(state.students.length);
+      document.getElementById('headerClassesCount').textContent = String(state.classesCount || 0);
+      document.getElementById('headerRoleDisplay').textContent = state.userSettings.role || 'الحارس العام';
+      document.getElementById('headerUserDisplay').textContent = state.userSettings.fullName || 'غير محدد';
+      document.getElementById('academicYearSelect').value = state.instSettings.year || '2026/2027';
+    }
+
+    function computeConductStats() {
+      if (!state.students.length) return { avg: '0.00', below10: 0 };
+      const sum = state.students.reduce((acc, s) => acc + Number(s.conduct ?? 20), 0);
+      const below10 = state.students.filter(s => Number(s.conduct ?? 20) < 10).length;
+      return { avg: (sum / state.students.length).toFixed(2), below10 };
+    }
+
+    const menuItems = [
+      { id: 'home', label: 'الرئيسية', icon: 'fa-house', bg: 'bg-blue-500' },
+      { id: 'students', label: 'التلاميذ وأولياء الأمور', icon: 'fa-user-group', bg: 'bg-emerald-500' },
+      { id: 'absence', label: 'الغياب والإشعارات', icon: 'fa-clock', bg: 'bg-rose-500' },
+      { id: 'assess', label: 'المراقبة المستمرة والنتائج', icon: 'fa-chart-column', bg: 'bg-indigo-500' },
+      { id: 'exams', label: 'تدبير الامتحانات', icon: 'fa-circle-info', bg: 'bg-purple-500' },
+      { id: 'riyada', label: 'تدبير الريادة', icon: 'fa-wave-square', bg: 'bg-green-600' },
+      { id: 'daily', label: 'التقرير اليومي', icon: 'fa-file-lines', bg: 'bg-teal-600' },
+      { id: 'timetable', label: 'حصص المؤسسة', icon: 'fa-table-cells', bg: 'bg-emerald-600' },
+      { id: 'hr', label: 'الموظفون والأطر العاملة بالمؤسسة', icon: 'fa-users-gear', bg: 'bg-sky-600' },
+      { id: 'councils', label: 'المجالس والجمعيات المدرسية', icon: 'fa-users', bg: 'bg-violet-600' },
+      { id: 'activities', label: 'تدبير أنشطة الحياة المدرسية', icon: 'fa-bolt', bg: 'bg-lime-600' },
+      { id: 'correspondence', label: 'المراسلات الإدارية', icon: 'fa-envelope-open-text', bg: 'bg-cyan-600' },
+      { id: 'prints', label: 'المطبوعات والشهادات', icon: 'fa-print', bg: 'bg-amber-500' },
+      { id: 'social', label: 'خدمات الدعم الاجتماعي والحالات الاجتماعية', icon: 'fa-heart', bg: 'bg-pink-500' },
+      { isDivider: true, label: 'الإعدادات' },
+      { id: 'user-settings', label: 'مسك إعدادات مستخدم البرنامج', icon: 'fa-sliders', bg: 'bg-slate-600' },
+      { id: 'inst-settings', label: 'إعدادات المؤسسة والنسخ الاحتياطي', icon: 'fa-database', bg: 'bg-slate-700' },
+    ];
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebarNav');
+      nav.innerHTML = menuItems.map(item => {
+        if (item.isDivider) return `<div class="pt-3 pb-1 px-3 text-[11px] font-extrabold text-slate-400 uppercase">${item.label}</div>`;
+        const isActive = state.currentView === item.id;
+        return `
+          <button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-bold transition text-right cursor-pointer ${
+            isActive ? 'bg-[#e8f1fa] text-[#0b4f8c] border border-[#0b4f8c]/15' : 'text-slate-700 hover:bg-slate-100'
+          }">
+            <span class="w-8 h-8 rounded-lg ${item.bg} text-white flex items-center justify-center shrink-0 text-xs"><i class="fa-solid ${item.icon}"></i></span>
+            <span class="leading-snug">${item.label}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function moduleCard(title, desc, icon, color, bgClass, onClick = '') {
+      return `
+        <button ${onClick ? `onclick="${onClick}"` : `onclick="openToast('تم فتح وحدة: ${title}')"`}
+          class="module-card bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col items-center text-center gap-3 cursor-pointer w-full"
+          style="--card-accent: ${color};">
+          <div class="w-14 h-14 rounded-2xl ${bgClass} text-white flex items-center justify-center text-2xl shadow-sm"><i class="fa-solid ${icon}"></i></div>
+          <h3 class="font-extrabold text-slate-800 text-base leading-snug">${title}</h3>
+          <p class="text-xs text-slate-500 leading-relaxed">${desc}</p>
+        </button>`;
+    }
+
+    function renderHome() {
+      const total = state.students.length;
+      const males = state.students.filter(s => s.gender === 'ذكر').length;
+      const females = state.students.filter(s => s.gender === 'أنثى').length;
+      const conduct = computeConductStats();
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-2.5 flex items-center gap-3 mb-5">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-magnifying-glass"></i></div>
+          <input oninput="filterStudentsInline(this.value, 'homeSearchResults')" type="text" placeholder="ابحث عن تلميذ(ة): الاسم أو النسب أو رمز مسار..." class="w-full text-sm font-semibold outline-none bg-transparent" />
+        </div>
+        <div id="homeSearchResults" class="hidden mb-5"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-5">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm text-center">
+            <span class="text-3xl font-extrabold text-[#0b4f8c]">${state.lastBackupDays}</span>
+            <div class="text-xs text-slate-600 mt-1 font-semibold">يوماً منذ آخر نسخة احتياطية</div>
+            <button onclick="exportBackupJSON()" class="mt-1.5 text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">تنزيل نسخة JSON</button>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm text-center">
+            <span class="text-3xl font-extrabold text-[#0b4f8c]">${total}</span>
+            <div class="text-xs text-slate-600 mt-1 font-semibold">تلميذ(ة) مسجل(ة)</div>
+            <div class="text-[11px] text-slate-400 mt-1">${females} إناث، ${males} ذكور</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm text-center">
+            <span class="text-3xl font-extrabold text-[#0b4f8c]">${state.absentToday}</span>
+            <div class="text-xs text-slate-600 mt-1 font-semibold">غائبون اليوم</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm text-center">
+            <span class="text-3xl font-extrabold text-[#0b4f8c]">${state.dueNotices}</span>
+            <div class="text-xs text-slate-600 mt-1 font-semibold">إشعارات مستحقة</div>
+          </div>
+          <div onclick="navigateTo('conduct')" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm text-center cursor-pointer hover:border-[#e6951a]">
+            <span class="text-3xl font-extrabold text-[#0b4f8c]">${conduct.avg}</span>
+            <div class="text-xs text-slate-600 mt-1 font-semibold">معدل نقطة السلوك</div>
+            <div class="text-[11px] text-slate-400 mt-1">${conduct.below10} دون 10</div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm text-sm text-slate-600">
+          البرنامج في وضعه الخاوي وجاهز للتعبئة. ابدأ بإضافة التلاميذ من <strong>التلاميذ وأولياء الأمور</strong> أو تعبئة بيانات المؤسسة من <strong>الإعدادات</strong>.
+        </div>`;
+    }
+
+    function addStudentQuick(e) {
+      e.preventDefault();
+      const name = document.getElementById('newStName').value.trim();
+      const massar = document.getElementById('newStMassar').value.trim();
+      const cls = document.getElementById('newStClass').value.trim();
+      const level = document.getElementById('newStLevel').value.trim() || 'غير محدد';
+      const gender = document.getElementById('newStGender').value;
+      if (!name || !massar || !cls) return;
+      state.students.unshift({ id: Date.now(), name, massar, cls, level, gender, conduct: 20 });
+      state.classesCount = Math.max(state.classesCount || 0, new Set(state.students.map(s => s.cls)).size);
+      saveState(); syncHeaderSummary(); navigateTo('students');
+      openToast(`تمت إضافة التلميذ(ة) «${name}».`);
+    }
+
+    function renderStudents() {
+      return `
+        <form onsubmit="addStudentQuick(event)" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 no-print">
+          <input id="newStName" type="text" required placeholder="الاسم الكامل" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold outline-none" />
+          <input id="newStMassar" type="text" required placeholder="رمز مسار" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold outline-none" />
+          <input id="newStClass" type="text" required placeholder="القسم" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold outline-none" />
+          <input id="newStLevel" type="text" placeholder="المستوى" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold outline-none" />
+          <select id="newStGender" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-slate-50"><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option></select>
+          <button type="submit" class="rounded-xl bg-[#e6951a] hover:bg-[#cf8312] text-white font-bold text-xs py-2 px-4 cursor-pointer">+ إضافة</button>
+        </form>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-[#0b4f8c]">لائحة التلاميذ (${state.students.length})</div>
+          ${!state.students.length ? '<div class="p-8 text-center text-sm text-slate-400">لا يوجد تلاميذ مسجلون بعد.</div>' : `
+            <div class="overflow-x-auto"><table class="w-full text-sm text-right"><thead class="bg-slate-50 text-slate-500 text-xs"><tr><th class="px-4 py-2.5">الاسم</th><th class="px-4 py-2.5">مسار</th><th class="px-4 py-2.5">القسم</th><th class="px-4 py-2.5">السلوك</th></tr></thead><tbody class="divide-y divide-slate-100">${state.students.map(s => `<tr><td class="px-4 py-2.5 font-bold">${s.name}</td><td class="px-4 py-2.5 font-mono text-xs">${s.massar}</td><td class="px-4 py-2.5 text-xs">${s.cls}</td><td class="px-4 py-2.5 text-xs font-bold text-emerald-700">${s.conduct}/20</td></tr>`).join('')}</tbody></table></div>`}
+        </div>`;
+    }
+
+    function renderAbsence() {
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${moduleCard('ورقة الغياب الأسبوعية', 'طباعة أوراق ضبط الغياب للأقسام', 'fa-table-cells', '#2563eb', 'bg-blue-500')}
+          ${moduleCard('مسك الغياب', 'تسجيل الساعات يومياً أو أسبوعياً أو شهرياً', 'fa-clock', '#16a34a', 'bg-emerald-500')}
+          ${moduleCard('الشواهد الطبية', 'فترات الشهادات الطبية', 'fa-heart', '#e11d48', 'bg-rose-500')}
+          ${moduleCard('الإشعارات', 'إشعارات الغياب والإنذار والتشطيب', 'fa-bell', '#0891b2', 'bg-cyan-600')}
+          ${moduleCard('إحصائيات الغياب', 'تتبع نسب الغياب حسب الأقسام', 'fa-chart-column', '#7c3aed', 'bg-violet-600')}
+        </div>`;
+    }
+
+    function renderConduct() {
+      return `
+        <div class="flex justify-between items-center mb-4">
+          <button onclick="openIncidentModal()" class="px-5 py-2.5 rounded-xl bg-[#e6951a] text-white font-bold text-sm cursor-pointer">+ تسجيل مخالفة</button>
+          <span class="text-xs font-bold text-slate-500">المخالفات: ${state.incidents.length}</span>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          ${!state.incidents.length ? '<div class="p-8 text-center text-sm text-slate-400">لا توجد مخالفات مسجلة بعد.</div>' : `
+            <table class="w-full text-sm text-right"><thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="px-4 py-3">التلميذ(ة)</th><th class="px-4 py-3">القسم</th><th class="px-4 py-3">النوع</th><th class="px-4 py-3">الخصم</th><th class="px-4 py-3">التاريخ</th></tr></thead><tbody class="divide-y divide-slate-100">${state.incidents.map(i => `<tr><td class="px-4 py-3 font-bold">${i.studentName}</td><td class="px-4 py-3 text-xs">${i.cls}</td><td class="px-4 py-3 text-xs">${i.type}</td><td class="px-4 py-3 text-xs font-bold text-rose-600">-${i.deduction}</td><td class="px-4 py-3 text-xs font-mono">${i.date}</td></tr>`).join('')}</tbody></table>`}
+        </div>`;
+    }
+
+    function renderExams() {
+      return `
+        <div class="flex flex-wrap justify-between gap-3 mb-5">
+          <button onclick="navigateTo('exam-staff')" class="px-4 py-2 rounded-xl bg-[#fef7e9] border border-[#e6951a]/40 text-xs font-bold text-slate-700 cursor-pointer">طاقم الامتحانات (${state.examStaff.length})</button>
+          <button onclick="addNewExam()" class="px-5 py-2.5 rounded-xl bg-[#e6951a] text-white font-bold text-sm cursor-pointer">+ إضافة امتحان جديد</button>
+        </div>
+        ${!state.exams.length ? '<div class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-sm text-slate-400">لا توجد امتحانات مبرمجة بعد.</div>' : `
+          <div class="space-y-3">${state.exams.map(ex => `<div class="bg-white rounded-2xl p-4 border border-slate-200 font-bold text-slate-800">${ex.title} <span class="block text-xs text-slate-500 font-normal mt-1">${ex.desc}</span></div>`).join('')}</div>`}
+      `;
+    }
+
+    function renderExamStaff() {
+      return `
+        <div class="flex justify-between items-center mb-4">
+          <button onclick="navigateTo('exams')" class="text-xs font-bold text-[#0b4f8c] cursor-pointer">← العودة للامتحانات</button>
+          <button onclick="addExamStaffQuick()" class="px-4 py-2 rounded-xl bg-[#e6951a] text-white text-xs font-bold cursor-pointer">+ إضافة عضو</button>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          ${!state.examStaff.length ? '<div class="text-center text-sm text-slate-400 py-6">لائحة الطاقم فارغة.</div>' : state.examStaff.map(s => `<div class="py-2.5 border-b border-slate-100 last:border-0 font-bold text-sm">${s.name} <span class="text-xs text-slate-500 font-normal">— ${s.subject} (${s.phone})</span></div>`).join('')}
+        </div>`;
+    }
+
+    function addExamStaffQuick() {
+      const name = prompt('الاسم الكامل:');
+      if (!name || !name.trim()) return;
+      state.examStaff.push({ name: name.trim(), subject: prompt('المادة:') || 'غير محددة', phone: prompt('الهاتف:') || '—' });
+      saveState(); navigateTo('exam-staff');
+    }
+
+    function renderInstSettings() {
+      return `
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 max-w-2xl space-y-4">
+          <h3 class="font-extrabold text-[#0b4f8c] text-lg">إعدادات المؤسسة</h3>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">اسم المؤسسة</label>
+            <input type="text" value="${state.instSettings.name}" oninput="state.instSettings.name = this.value; saveState(); syncHeaderSummary();" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none" />
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button onclick="exportBackupJSON()" class="px-4 py-2 rounded-xl bg-[#0b4f8c] text-white text-xs font-bold cursor-pointer">تصدير نسخة JSON</button>
+            <button onclick="resetAllDataEmpty()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">تفريغ جميع البيانات</button>
+          </div>
+        </div>`;
+    }
+
+    function renderUserSettings() {
+      return `
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 max-w-2xl space-y-4">
+          <h3 class="font-extrabold text-[#0b4f8c] text-lg">هوية مستخدم البرنامج</h3>
+          <input type="text" value="${state.userSettings.fullName}" placeholder="الاسم الكامل" oninput="state.userSettings.fullName = this.value; saveState(); syncHeaderSummary();" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none" />
+          <select onchange="state.userSettings.role = this.value; saveState(); syncHeaderSummary();" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-slate-50">
+            ${['الحارس العام', 'الحارسة العامة', 'المختص التربوي', 'مدير المؤسسة', 'الناظر'].map(r => `<option ${state.userSettings.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+          </select>
+        </div>`;
+    }
+
+    function renderPlaceholderModule(title) {
+      return `<div class="bg-white rounded-3xl border border-slate-200 p-10 text-center"><h3 class="text-lg font-extrabold text-[#0b4f8c] mb-2">${title}</h3><p class="text-sm text-slate-500">الوحدة جاهزة للاستخدام ضمن النسخة الخاوية.</p></div>`;
+    }
+
+    const viewTitles = {
+      home: 'الرئيسية', students: 'التلاميذ وأولياء الأمور', absence: 'الغياب والإشعارات',
+      assess: 'المراقبة المستمرة والنتائج', conduct: 'المواظبة والسلوك', exams: 'تدبير الامتحانات',
+      'exam-staff': 'طاقم المؤسسة', riyada: 'تدبير الريادة', daily: 'التقرير اليومي',
+      timetable: 'حصص المؤسسة', hr: 'الموظفون والأطر العاملة بالمؤسسة',
+      councils: 'المجالس والجمعيات المدرسية', activities: 'تدبير أنشطة الحياة المدرسية',
+      correspondence: 'المراسلات الإدارية', prints: 'المطبوعات والشهادات',
+      social: 'خدمات الدعم الاجتماعي والحالات الاجتماعية',
+      'user-settings': 'مسك إعدادات مستخدم البرنامج', 'inst-settings': 'إعدادات المؤسسة والنسخ الاحتياطي',
+    };
+
+    function navigateTo(viewId) {
+      state.currentView = viewId;
+      renderSidebar();
+      const subHeader = document.getElementById('subpageHeader');
+      const container = document.getElementById('viewContainer');
+      if (viewId === 'home') subHeader.classList.add('hidden');
+      else { subHeader.classList.remove('hidden'); document.getElementById('subpageTitle').textContent = viewTitles[viewId] || ''; }
+      switch (viewId) {
+        case 'home': container.innerHTML = renderHome(); break;
+        case 'students': container.innerHTML = renderStudents(); break;
+        case 'absence': container.innerHTML = renderAbsence(); break;
+        case 'conduct': container.innerHTML = renderConduct(); break;
+        case 'exams': container.innerHTML = renderExams(); break;
+        case 'exam-staff': container.innerHTML = renderExamStaff(); break;
+        case 'user-settings': container.innerHTML = renderUserSettings(); break;
+        case 'inst-settings': container.innerHTML = renderInstSettings(); break;
+        default: container.innerHTML = renderPlaceholderModule(viewTitles[viewId] || 'وحدة إدارية');
+      }
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.toggle('hidden');
+    }
+
+    function filterStudentsInline(query, id) {
+      const el = document.getElementById(id);
+      const q = query.trim().toLowerCase();
+      if (!q) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+      const matches = state.students.filter(s => s.name.toLowerCase().includes(q) || s.massar.toLowerCase().includes(q) || s.cls.toLowerCase().includes(q));
+      el.classList.remove('hidden');
+      el.innerHTML = matches.length ? matches.map(s => `<div class="bg-white rounded-xl border p-3 mb-2 text-sm font-bold">${s.name} — ${s.cls} (${s.massar})</div>`).join('') : '<div class="bg-white rounded-xl border p-3 text-sm text-slate-400">لا توجد نتائج.</div>';
+    }
+
+    function populateStudentSelect() {
+      const sel = document.getElementById('incStudent');
+      sel.innerHTML = state.students.length
+        ? state.students.map(s => `<option value="${s.id}">${s.name} (${s.cls})</option>`).join('')
+        : '<option value="">— أضف تلميذاً أولاً —</option>';
+    }
+
+    function openIncidentModal() {
+      populateStudentSelect();
+      document.getElementById('incDate').value = new Date().toISOString().split('T')[0];
+      const m = document.getElementById('incidentModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeIncidentModal() {
+      const m = document.getElementById('incidentModal'); m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function updateDefaultDeduction() {
+      const sel = document.getElementById('incType');
+      const ded = sel.options[sel.selectedIndex].getAttribute('data-ded');
+      if (ded) document.getElementById('incDeduction').value = ded;
+    }
+
+    function submitIncident(e) {
+      e.preventDefault();
+      const student = state.students.find(s => s.id === Number(document.getElementById('incStudent').value));
+      if (!student) return openToast('اختر تلميذاً مسجلاً أولاً.');
+      const deduction = Number(document.getElementById('incDeduction').value);
+      student.conduct = Math.max(0, Number((student.conduct - deduction).toFixed(2)));
+      state.incidents.unshift({
+        id: Date.now(), studentName: student.name, cls: student.cls,
+        type: document.getElementById('incType').value, deduction,
+        date: document.getElementById('incDate').value, note: document.getElementById('incNote').value.trim(),
+      });
+      state.dueNotices += 1;
+      saveState(); closeIncidentModal();
+      openToast(`تم تسجيل مخالفة بحق «${student.name}».`);
+      if (state.currentView === 'conduct' || state.currentView === 'home') navigateTo(state.currentView);
+    }
+
+    function addNewExam() {
+      const title = prompt('عنوان الامتحان الجديد:');
+      if (!title || !title.trim()) return;
+      state.exams.push({ id: Date.now(), title: title.trim(), desc: 'برمجة محلية' });
+      saveState(); navigateTo('exams');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'backup_edu.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetAllDataEmpty() {
+      const fresh = createEmptyState();
+      Object.keys(state).forEach(k => delete state[k]);
+      Object.assign(state, fresh);
+      localStorage.removeItem(STORAGE_KEY);
+      syncHeaderSummary(); navigateTo('home');
+      openToast('تم تفريغ جميع البيانات.');
+    }
+
+    let toastTimer;
+    function openToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    const arabicDays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('liveDateBadge').textContent = `${arabicDays[now.getDay()]} ${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+      document.getElementById('clockHM').textContent = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      document.getElementById('clockS').textContent = `:${String(now.getSeconds()).padStart(2,'0')}`;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') { e.preventDefault(); openIncidentModal(); }
+      else if (e.key === 'Escape') closeIncidentModal();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateClock(); setInterval(updateClock, 1000);
+      syncHeaderSummary(); navigateTo('home');
+    });
+  </script>
+</body>
+</html>
